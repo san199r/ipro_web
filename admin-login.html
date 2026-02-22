@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>IPRO CRM - Admin Portal</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(-45deg, #0f172a, #1e3c72, #0ea5e9, #0f172a);
+    background-size: 400% 400%;
+    animation: gradientMove 15s ease infinite;
+}
+
+/* Animated Gradient */
+@keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Floating Particles */
+.particle {
+    position: absolute;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+    from { transform: translateY(100vh); }
+    to { transform: translateY(-10vh); }
+}
+
+/* Back Button */
+.back-btn {
+    position: absolute;
+    top: 25px;
+    left: 25px;
+    z-index: 10;
+}
+
+/* Layout */
+.main-container {
+    display: flex;
+    height: 100vh;
+}
+
+/* Left Branding Side */
+.left-panel {
+    flex: 1;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px;
+}
+
+.left-panel h1 {
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.left-panel p {
+    font-size: 18px;
+    color: #cbd5e1;
+}
+
+/* Right Login Side */
+.right-panel {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 45px;
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    background: rgba(30,41,59,0.85);
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.6);
+    color: white;
+}
+
+.form-control {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: white;
+}
+
+.form-control:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+}
+
+.btn-login {
+    background: linear-gradient(90deg,#38bdf8,#0ea5e9);
+    border: none;
+    font-weight: 600;
+    padding: 12px;
+}
+
+.btn-login:hover {
+    opacity: 0.9;
+}
+
+.footer {
+    font-size: 13px;
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Back Button -->
+<a href="home.html" class="btn btn-outline-light btn-sm back-btn">
+    ← Back
+</a>
+
+<!-- Floating Particles -->
+<script>
+for(let i=0;i<25;i++){
+    const particle = document.createElement("div");
+    particle.className="particle";
+    particle.style.width = particle.style.height = Math.random()*6 + 4 + "px";
+    particle.style.left = Math.random()*100 + "vw";
+    particle.style.animationDuration = (Math.random()*10 + 10) + "s";
+    document.body.appendChild(particle);
+}
+</script>
+
+<div class="main-container">
+
+    <!-- Left Side -->
+    <div class="left-panel">
+        <h1>IPRO CRM</h1>
+        <p>Enterprise Lead Management Platform</p>
+        <p>Secure. Scalable. Professional.</p>
+    </div>
+
+    <!-- Right Side -->
+    <div class="right-panel">
+
+        <div class="login-card">
+
+            <h4 class="text-info text-center mb-4">Admin Login</h4>
+
+            <div id="msg"></div>
+
+            <form onsubmit="login(event)">
+
+                <div class="mb-3">
+                    <label>Username</label>
+                    <input type="text" id="username" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label>Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+
+                <button id="loginBtn" class="btn btn-login w-100 mt-3">
+                    Login
+                </button>
+
+            </form>
+
+            <div class="footer">
+                © 2025 IPRO CRM | Secure Admin System
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+async function login(e){
+    e.preventDefault();
+
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+    const btn = document.getElementById("loginBtn");
+
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Authenticating...`;
+    btn.disabled = true;
+
+    const res = await fetch("/api/admin/login",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({username,password})
+    });
+
+    if(res.ok){
+        window.location.href="admin.html";
+    }else{
+        document.getElementById("msg").innerHTML =
+        '<div class="alert alert-danger mt-3">Invalid Credentials</div>';
+        btn.innerHTML="Login";
+        btn.disabled=false;
+    }
+}
+</script>
+
+</body>
+</html>

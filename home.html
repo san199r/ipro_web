@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IPRO - Lead Login</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    height: 100vh;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(-45deg, #0f172a, #1e3c72, #0ea5e9, #0f172a);
+    background-size: 400% 400%;
+    animation: gradientMove 12s ease infinite;
+}
+
+@keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.main-container {
+    display: flex;
+    height: 100vh;
+}
+
+.left-panel {
+    flex: 1;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px;
+}
+
+.left-panel h1 {
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.left-panel p {
+    font-size: 18px;
+    color: #cbd5e1;
+}
+
+.right-panel {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 45px;
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    background: rgba(30,41,59,0.85);
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.6);
+    color: white;
+}
+
+.form-control {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: white;
+}
+
+.form-control:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+}
+
+.btn-login {
+    background: linear-gradient(90deg,#38bdf8,#0ea5e9);
+    border: none;
+    font-weight: 600;
+    padding: 12px;
+}
+
+.btn-login:hover {
+    opacity: 0.9;
+}
+
+.footer-link {
+    font-size: 14px;
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="main-container">
+
+    <!-- Left Branding -->
+    <div class="left-panel">
+        <h1>IPRO CRM</h1>
+        <p>Lead Management System</p>
+        <p>Track. Manage. Convert.</p>
+    </div>
+
+    <!-- Right Login -->
+    <div class="right-panel">
+
+        <div class="login-card">
+
+            <h4 class="text-info text-center mb-4">Lead Login</h4>
+
+            <div id="alertContainer"></div>
+
+            <div class="mb-3">
+                <label>Username</label>
+                <input type="text" id="username" class="form-control">
+            </div>
+
+            <div class="mb-3">
+                <label>Password</label>
+                <input type="password" id="password" class="form-control">
+            </div>
+
+            <button id="submitBtn"
+                class="btn btn-login w-100 mt-3"
+                onclick="login()">
+                Login
+            </button>
+
+            <div class="footer-link">
+                <a href="admin-login.html" class="text-warning">
+                    Admin Login
+                </a>
+                <br>
+                <a href="home.html" class="text-light">
+                    Back to Home
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+async function login() {
+
+    let username = document.getElementById("username").value.trim();
+    let password = document.getElementById("password").value.trim();
+
+    if (!username || !password) {
+        showAlert("Please enter Username and Password", "danger");
+        return;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    btn.innerHTML = `
+        <span class="spinner-border spinner-border-sm"></span>
+        Verifying...
+    `;
+    btn.disabled = true;
+
+    const response = await fetch("/api/lead/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+    });
+
+    if (response.ok) {
+        showAlert("Login Successful!", "success");
+        setTimeout(() => {
+            window.location.href = "index.html";
+        }, 800);
+    } else {
+        showAlert("Invalid Credentials", "danger");
+        btn.innerHTML = "Login";
+        btn.disabled = false;
+    }
+}
+
+function showAlert(message, type) {
+    const container = document.getElementById("alertContainer");
+    container.innerHTML = `
+        <div class="alert alert-${type}" role="alert">
+            ${message}
+        </div>
+    `;
+    setTimeout(() => {
+        container.innerHTML = "";
+    }, 2000);
+}
+
+</script>
+
+</body>
+</html>

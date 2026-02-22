@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IPRO - Admin Panel</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    background:#0f172a;
+    color:#e2e8f0;
+    font-family:"Segoe UI",sans-serif;
+}
+
+.container-fluid{
+    max-width:1900px;
+}
+
+.card{
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:16px;
+    padding:20px;
+    transition: all 0.3s ease;
+}
+
+.card:hover{
+    transform: translateY(-3px);
+}
+
+.table{
+    color:#e2e8f0;
+}
+
+.table thead{
+    background:#334155;
+    font-size:14px;
+}
+
+.table td, .table th{
+    padding:14px 16px;
+    vertical-align:middle;
+}
+
+.navbar{
+    background:#1e293b;
+    padding:16px 30px;
+}
+
+.navbar-brand{
+    color:#38bdf8 !important;
+    font-weight:600;
+    font-size:20px;
+}
+
+.count-text{
+    font-size:15px;
+    color:#94a3b8;
+    margin-bottom:10px;
+}
+
+.table-responsive{
+    min-height:600px;
+    overflow-x:auto;
+    white-space:nowrap;
+}
+
+.badge{
+    font-size:13px;
+    padding:6px 10px;
+}
+</style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <span class="navbar-brand">IPRO CRM - Admin Panel</span>
+    <div>
+        <a href="home.html" class="btn btn-outline-light me-2">Home</a>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container-fluid px-5 py-4">
+
+<h3 class="text-info mb-4">Lead Management</h3>
+
+<!-- DASHBOARD CARDS -->
+<div class="row mb-4">
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <h6 class="text-secondary">Total Leads</h6>
+            <h3 id="totalCount" class="text-info">0</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <h6 class="text-secondary">Pending</h6>
+            <h3 id="pendingCount" class="text-danger">0</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <h6 class="text-secondary">Done</h6>
+            <h3 id="doneCount" class="text-success">0</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <h6 class="text-secondary">High Priority</h6>
+            <h3 id="highCount" class="text-warning">0</h3>
+        </div>
+    </div>
+
+</div>
+
+<!-- FILTER BAR -->
+<div class="card mb-4">
+    <div class="row g-3 align-items-end">
+
+        <div class="col-md-2">
+            <label>Search</label>
+            <input type="text" id="searchInput" class="form-control"
+                placeholder="Name / Email / ID">
+        </div>
+
+        <div class="col-md-2">
+            <label>Priority</label>
+            <select id="priorityFilter" class="form-select">
+                <option value="">All</option>
+                <option>High</option>
+                <option>Medium</option>
+                <option>Low</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Action</label>
+            <select id="actionFilter" class="form-select">
+                <option value="">All</option>
+                <option value="Pending">Pending</option>
+                <option value="Done">Done</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>From Date</label>
+            <input type="date" id="fromDate" class="form-control">
+        </div>
+
+        <div class="col-md-2">
+            <label>To Date</label>
+            <input type="date" id="toDate" class="form-control">
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-info w-50" onclick="applyFilters()">Done</button>
+            <button class="btn btn-secondary w-50" onclick="resetFilters()">Reset</button>
+        </div>
+
+    </div>
+</div>
+
+<div class="text-end mb-3">
+    <button class="btn btn-success" onclick="exportReport()">
+        Download Excel Report
+    </button>
+</div>
+
+<div class="mb-2 count-text" id="resultCount"></div>
+
+<!-- TABLE -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle table-sm">
+            <thead>
+                <tr>
+                    <th>Assign ID</th>
+                    <th>Customer Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>State</th>
+                    <th>Potential Order Value</th>
+                    <th>Priority</th>
+                    <th>Action</th>
+                    <th>Followup</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody id="leadTable"></tbody>
+        </table>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+let allLeads = [];
+let currentFilteredLeads = [];
+
+async function loadLeads(){
+
+    const res = await fetch("/api/leads");
+
+    if(res.status === 403){
+        window.location.href = "admin-login.html";
+        return;
+    }
+
+    allLeads = await res.json();
+
+    const priorityOrder = {High:1, Medium:2, Low:3};
+    allLeads.sort((a,b) =>
+        (priorityOrder[a.priority] || 4) -
+        (priorityOrder[b.priority] || 4)
+    );
+
+    updateDashboardCounts();
+    currentFilteredLeads = allLeads;
+    renderTable(allLeads);
+}
+
+function updateDashboardCounts(){
+
+    document.getElementById("totalCount").innerText = allLeads.length;
+
+    document.getElementById("pendingCount").innerText =
+        allLeads.filter(l => l.action_status === "Pending").length;
+
+    document.getElementById("doneCount").innerText =
+        allLeads.filter(l => l.action_status === "Done").length;
+
+    document.getElementById("highCount").innerText =
+        allLeads.filter(l => l.priority === "High").length;
+}
+
+function renderTable(leads){
+
+    const table = document.getElementById("leadTable");
+    table.innerHTML = "";
+
+    document.getElementById("resultCount").innerText =
+        `Showing ${leads.length} of ${allLeads.length} records`;
+
+    leads.forEach(lead => {
+
+        const priorityClass =
+            lead.priority === "High" ? "badge bg-danger" :
+            lead.priority === "Medium" ? "badge bg-warning text-dark" :
+            "badge bg-success";
+
+        const statusBadge =
+            lead.action_status === "Done"
+            ? '<span class="badge bg-success w-100">Done</span>'
+            : '<span class="badge bg-danger w-100">Pending</span>';
+
+        const row = `
+        <tr>
+            <td>${lead.assign_id || ""}</td>
+            <td>${lead.customer_name || ""}</td>
+            <td>${lead.email || ""}</td>
+            <td>${lead.phone || ""}</td>
+            <td>${lead.state || ""}</td>
+            <td>${lead.order_amount || ""}</td>
+            <td><span class="${priorityClass}">${lead.priority || ""}</span></td>
+
+            <td>
+                <div class="mb-1">${statusBadge}</div>
+                <select class="form-select form-select-sm"
+                    onchange="updateStatus(${lead.id}, this.value)">
+                    <option value="Pending" ${lead.action_status === 'Pending' ? 'selected':''}>Pending</option>
+                    <option value="Done" ${lead.action_status === 'Done' ? 'selected':''}>Done</option>
+                </select>
+            </td>
+
+            <td>
+                <input type="text"
+                    class="form-control form-control-sm"
+                    value="${lead.followup || ''}"
+                    onchange="updateField(${lead.id}, 'followup', this.value)">
+            </td>
+
+            <td>
+                <input type="text"
+                    class="form-control form-control-sm"
+                    value="${lead.admin_notes || ''}"
+                    onchange="updateField(${lead.id}, 'admin_notes', this.value)">
+            </td>
+        </tr>
+        `;
+
+        table.innerHTML += row;
+    });
+}
+
+function applyFilters(){
+
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const priority = document.getElementById("priorityFilter").value;
+    const action = document.getElementById("actionFilter").value;
+    const from = document.getElementById("fromDate").value;
+    const to = document.getElementById("toDate").value;
+
+    let filtered = [...allLeads];
+
+    if(search){
+        filtered = filtered.filter(l =>
+            (l.customer_name || "").toLowerCase().includes(search) ||
+            (l.email || "").toLowerCase().includes(search) ||
+            (l.assign_id || "").toLowerCase().includes(search)
+        );
+    }
+
+    if(priority){
+        filtered = filtered.filter(l => l.priority === priority);
+    }
+
+    if(action){
+        filtered = filtered.filter(l => l.action_status === action);
+    }
+
+    if(from){
+        filtered = filtered.filter(l =>
+            l.added_date && new Date(l.added_date) >= new Date(from)
+        );
+    }
+
+    if(to){
+        filtered = filtered.filter(l =>
+            l.added_date && new Date(l.added_date) <= new Date(to)
+        );
+    }
+
+    currentFilteredLeads = filtered;
+    renderTable(filtered);
+}
+
+function resetFilters(){
+    document.getElementById("searchInput").value = "";
+    document.getElementById("priorityFilter").value = "";
+    document.getElementById("actionFilter").value = "";
+    document.getElementById("fromDate").value = "";
+    document.getElementById("toDate").value = "";
+    currentFilteredLeads = allLeads;
+    renderTable(allLeads);
+}
+
+async function exportReport(){
+
+    const response = await fetch("/api/export", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ leads: currentFilteredLeads })
+    });
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "leads_report.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+
+async function updateStatus(id, status){
+    await fetch(`/api/leads/${id}/status`,{
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({status})
+    });
+
+    loadLeads();
+}
+
+async function updateField(id, field, value){
+    await fetch(`/api/leads/${id}/update`,{
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({field,value})
+    });
+}
+
+async function logout(){
+    await fetch("/api/admin/logout");
+    window.location.href = "admin-login.html";
+}
+
+loadLeads();
+
+</script>
+
+</body>
+</html>
